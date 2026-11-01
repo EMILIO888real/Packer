@@ -33,8 +33,8 @@ __all__ = ['Project', 'Settings', 'all_settings', 'all_settings_status', 'user_s
 from warnings import filterwarnings
 
 filterwarnings(
-    "ignore",
-    message=r".*Your system is avx2 capable but pygame was not built with support for it.*",
+    'ignore',
+    message=r'.*Your system is avx2 capable but pygame was not built with support for it.*',
     category=RuntimeWarning,
 )
 

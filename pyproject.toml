@@ -23,7 +23,7 @@ dependencies = [
     "argcomplete",
     "pygame",
     "cryptography",
-    "tdqm",
+    "tqdm",
     "build",
     "twine",
     "tenacity",
