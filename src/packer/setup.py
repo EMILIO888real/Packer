@@ -17,6 +17,7 @@ from sys import exit, platform, builtin_module_names
 from re import match
 from keyword import iskeyword
 
+from packer.constants import TERMINAL_COLORS
 from packer.utils import pip_install, check_module_conflict
 from packer.custom_modules.et import init_logger, tree
 from packer.custom_modules.etf import print_colored_text, simple_prompt_retries, stripped_input
@@ -116,6 +117,10 @@ def main(project_directory: str | Path, author_name: str, program_name: str, git
     :rtype: str | None
     '''
 
+    def return_repo_url():
+        return github_repo_url.lstrip('https://github.com/') if github_repo_url else None
+
+
     root_dir = f'src/{program_name}'
 
     if Path(project_directory).exists():
@@ -123,8 +128,11 @@ def main(project_directory: str | Path, author_name: str, program_name: str, git
             print_and_log('Deleting existing directory...')
             rmtree(project_directory)
         else:
-            print_and_log('Aborting setup...', 30)
-            return github_repo_url.lstrip('https://github.com/')
+            print_and_log('The chosen path: "', color=[255, 0, 0], end='')
+            print_and_log(project_directory, color=TERMINAL_COLORS['path'], end='')
+            print_and_log('" already exists!', color=[255, 0, 0])
+            print_and_log('Aborting setup...', 40)
+            return return_repo_url()
 
     print_and_log('Creating project directory...')
     mkdir(project_directory)
@@ -702,7 +710,8 @@ def main(project_directory: str | Path, author_name: str, program_name: str, git
     if open_project:
         run([all_settings.text_editor, project_directory])
     
-    return github_repo_url.lstrip('https://github.com/') if github_repo_url else None
+    return return_repo_url()
+
 
 def tui(project_directory: str = None, author_name: str = None, program_name: str = None, github_pat: str = None, github_repo_url: str = None,
         overwrite: bool = None, gofile_code: str = None, license_type: str = None, github_auth: bool = None,
@@ -735,9 +744,10 @@ def tui(project_directory: str = None, author_name: str = None, program_name: st
             print('Name isn\'t acceptable since it doesn\'t follow restrictions:')
             print_list(['Can\'t start with a number', 'Can\'t contain any spaces', 'Can\'t contain any special characters (Alphanumeric characters and underscores only)', 'Can\'t be a Python keyword', 'Can\'t be a built-in module name', 'Can\'t be in conflict with other existing modules'], start='\t* ')
             program_name = input('Reenter the program name: ').capitalize()
-        
-        program_name = f'{program_name[0].upper()}{program_name[1:]}'
 
+    if program_name[0].isupper():
+        print_colored_text('Warning: the picked name starts with an uppercase letter!', [255, 165, 0])
+        print_colored_text('Reason: unstandard practice for python packages.', [0, 0, 255])
 
     default_project_dir = f'{documents_dir}/{program_name}'
 

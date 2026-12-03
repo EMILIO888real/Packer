@@ -39,7 +39,7 @@ from packer.ui.gui import Gui
 from packer.utils import track_model_pull, TqdmProgressRenderer
 from packer.initialization import (exception_handler, ollama_available, available_text_editors, default_text_editor,
                                    available_models, default_model)
-from packer.constants import NICE_FONTS, COLOR_PALLETS
+from packer.constants import NICE_FONTS, COLOR_PALLETS, TERMINAL_COLORS
 
 
 def _draw_frame(lines: list[str], colors: cycle):
@@ -53,7 +53,7 @@ def _draw_frame(lines: list[str], colors: cycle):
     print('Project is under the', end=' ')
     print_colored_text('MIT License', [0, 0, 255])
     print_colored_text(f'{lines[3]}', next(colors), end='\t')
-    print_colored_text('https://github.com/EMILIO888real/Packer', [255, 105, 180])
+    print_colored_text('https://github.com/EMILIO888real/Packer', TERMINAL_COLORS['path'])
     for line in lines[4:]:
         print_colored_text(line, next(colors))
 
@@ -162,7 +162,7 @@ def main():
             if user_settings.get('automatic error reporting') != False:
                 print_colored_text('Note that automatic error reporting is enabled by default', [255, 255, 0])
             print_colored_text('Settings saved at: ', [0, 255, 0], end='')
-            print_colored_text(settings_file_path, [255, 105, 180])
+            print_colored_text(settings_file_path, TERMINAL_COLORS['path'])
 
         elif type(all_settings_status) == ValidationError:
             print_colored_text('There are problems with the user settings:', [255, 0, 0])
@@ -175,7 +175,7 @@ def main():
                 print('Message: ', end='')
                 print_colored_text(error['msg'], [0, 255, 0])
             print(f'Settings: ', end='')
-            print_colored_text(settings_file_path, [255, 105, 180])
+            print_colored_text(settings_file_path, TERMINAL_COLORS['path'])
             print_colored_text('Defaulted to default setting for this session', [255, 255, 0])
 
         elif type(all_settings_status) != list:
@@ -183,7 +183,7 @@ def main():
             print_colored_text('This may be caused by invalid JSON, insufficient permissions, or file corruption.', [255, 255, 0])
             print_colored_text(f'Error: {all_settings_status}', [255, 0, 0])
             print(f'Settings: ', end='')
-            print_colored_text(settings_file_path, [255, 105, 180])
+            print_colored_text(settings_file_path, TERMINAL_COLORS['path'])
             print_colored_text('Using the default settings for this session.', [255, 255, 0])
 
 

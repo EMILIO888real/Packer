@@ -1,12 +1,19 @@
 ## [%new_version] - %date
 
 ### Added
+- The `TERMINAL_COLORS` constant dictionary in `constants.py`, storing terminal RGB colors like the pink path color, so colors can be tweaked in one place in the future. 
+- The `return_repo_url` helper function in `setup.py`, returning the GitHub repository URL without the `https://github.com/` prefix, or `None` if no repo URL is provided, replacing the two inline expressions. 
 
 ### Changed
 - Upgraded the ollama availability check from just a check if ollama is installed on PATH to a service online and available by introduced functions `get_ollama_host()` and `is_ollama_running(host: str)`. 
+- All hardcoded pink path colors `[255, 105, 180]` in `core.py`, `setup.py` and `ui/cli.py` (archive path, GitHub release URL, social media post path, log file path, PyPI release URL, version banner URL and settings file path) to use `TERMINAL_COLORS['path']` from `constants.py`. 
+- The abort output in `setup.py` when the chosen project directory already exists to display the chosen path in the path color between red `The chosen path:` and ` already exists!` texts, instead of just logging `Aborting setup...`. 
+- The `tui` function in `setup.py` to not capitalize the first letter of the chosen program name anymore, instead printing an orange warning with a blue reason if the name starts with an uppercase letter, since it's an unstandard practice for python packages. 
+- The unused `post` import from the `requests` imports in `core.py`, removed since it wasn't used anymore. 
 
 ### Fixed
 - `tqdm` dependency spelling mistake in the `pyproject.toml`, from `tdqm` to `tqdm`. 
+- Log level of the `Aborting setup...` message in `setup.py` from 30 [WARNING] to 40 [ERROR], since aborting the setup is an error level event. 
 
 ---
 

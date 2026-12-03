@@ -65,3 +65,7 @@ TEXT_EDITORS = [
     ('Nano', 'nano', None),
     ('Emacs', 'emacs', None),
 ]
+
+TERMINAL_COLORS = {
+    'path': [255, 105, 180]
+    }

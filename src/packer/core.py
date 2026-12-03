@@ -15,7 +15,7 @@ from typing import Any, Literal, NoReturn
 from collections.abc import Callable, Sequence
 from github import Github, Auth, UnknownObjectException
 from ollama import chat
-from requests import HTTPError, post, exceptions
+from requests import HTTPError, exceptions
 from git import GitCommandError, Repo
 import tomlkit
 import threading
@@ -33,6 +33,8 @@ from packer.config import all_settings, Project, packer_version, _input_via_text
 from packer.paths import log_path, data_dir, cache_dir, metadata_path, log_dir
 from packer.utils import find_environments, process_deployed_environments, upload_package, upload_gofile_file
 from packer.initialization import send_notification, ollama_available
+from packer.constants import TERMINAL_COLORS
+
 
 def _filter_empty_changelog_sections(changelog: str) -> str:
     '''Return a changelog with empty "###" sections removed.'''
@@ -483,7 +485,7 @@ class Packer():
 
 
         self.print_and_log(f'Archive saved at:', end=' ')
-        self.print_and_log(str(self.program_archive_path), [255, 105, 180])
+        self.print_and_log(str(self.program_archive_path), TERMINAL_COLORS['path'])
         if self.prompt_user('Is the arhive all good (no going back after this)'):
 
             if self.compile_command:
@@ -729,12 +731,12 @@ class Packer():
                 self.print_and_log('Copied GitHub release URL to clipboard', [0, 255, 0])
             else:
                 self.print_and_log(f'Github release URL:', end=' ')
-                self.print_and_log(release_url, [255, 105, 180])
+                self.print_and_log(release_url, TERMINAL_COLORS['path'])
             self.print_and_log(f'Social media post text has been saved to', end=' ')
-            self.print_and_log(f'{data_dir}/social media post.md', [255, 105, 180], end=' ')
+            self.print_and_log(f'{data_dir}/social media post.md', TERMINAL_COLORS['path'], end=' ')
             self.print_and_log('You can use it to post on social media platforms')
             self.print_and_log(f'Log file has been saved to:', end=' ')
-            self.print_and_log(str(log_path.absolute()), [255, 105, 180], end=' ')
+            self.print_and_log(str(log_path.absolute()), TERMINAL_COLORS['path'], end=' ')
             self.print_and_log('You can use it to check for any errors or warnings that occurred during the release process')
 
             if self.prompt_user('Do you want to revert', 'n'):
@@ -894,7 +896,7 @@ class Packer():
         if hasattr(self, 'published_to_pypi') and self.published_to_pypi:
             self.print_and_log(f'I can\'t automatically yank the uploaded PyPI distribution.', [255, 255, 0], 30)
             self.print_and_log('Please head on over to:', end='')
-            self.print_and_log(f'https://pypi.org/manage/project/{self.pypi_program_name}/releases/', [255, 105, 180], end=' ')
+            self.print_and_log(f'https://pypi.org/manage/project/{self.pypi_program_name}/releases/', TERMINAL_COLORS['path'], end=' ')
             self.print_and_log('and do it yourself through their web UI.')
 
             self.print_and_log('Updating pyproject.toml version...')
