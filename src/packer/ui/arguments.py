@@ -3,8 +3,22 @@
 __all__ = ['args']
 
 from pathlib import Path
-from argparse import ArgumentParser
+from argparse import Action, ArgumentError, ArgumentParser, BooleanOptionalAction
 from argcomplete import autocomplete
+
+
+class ModificationAction(Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        modification_type, description = values
+        if modification_type not in ('a', 'c', 'f'):
+            raise ArgumentError(self, 'modification type must be one of: a, c, f')
+
+        modifications = getattr(namespace, self.dest, None)
+        if modifications is None:
+            modifications = []
+        modifications.append([modification_type, description])
+        setattr(namespace, self.dest, modifications)
+
 
 # Completion CLI functions (.completer)
 
@@ -102,11 +116,14 @@ import_command_parser.add_argument('-s', '--safe', dest='import_safe', help='Pas
 change_command_parser = subparsers.add_parser('change', help='Commit a change of a packer like style project')
 
 change_command_parser.add_argument('-p', '--project', dest='change_project', help='Specify the project').completer = get_project_names
-change_command_parser.add_argument('-c', '--changes', dest='change_changes', help='Specify the changes')
+change_inputs = change_command_parser.add_mutually_exclusive_group()
+change_inputs.add_argument('-c', '--changes', dest='change_changes', help='Specify modification types for interactive descriptions')
+change_inputs.add_argument('--change', dest='change_modifications', action=ModificationAction, nargs=2, metavar=('TYPE', 'DESCRIPTION'), help='Specify a modification as a type (a, c, f) and description; repeat for multiple modifications')
 change_command_parser.add_argument('-o', '--overall-description', dest='change_overall_description', help='Specify the overall description, only in use if there are more than 1 change')
 change_command_parser.add_argument('-m', '--ai-summary', dest='change_ai_summary', action='store_true', help='Disable AI summary')
 change_command_parser.add_argument('-s', '--ai-suggestions', dest='change_ai_suggestions', action='store_true', help='Disable AI suggestions')
 change_command_parser.add_argument('-i', '--no-index', dest='change_no_index', action='store_true', help='Disable automatic full git indexation of the project, useful for large projects with many files')
+change_command_parser.add_argument('--confirm', dest='change_confirm', action=BooleanOptionalAction, default=None, help='Ask for a final confirmation before committing. Overrides the confirm_before_commit user setting for this run; use --no-confirm to force it off')
 
 
 autocomplete(parser)

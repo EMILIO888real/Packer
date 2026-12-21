@@ -1008,9 +1008,9 @@ def bool_answer(answer: str | int | None) -> bool | None:
     if isinstance(answer, str):
         answer = answer.strip().lower()
         if len(answer) == 1:
-            if answer == 'y':
+            if answer in ('y', '1'):
                 return True
-            elif answer == 'n':
+            elif answer in ('n', '0'):
                 return False
             else:
                 return

@@ -308,8 +308,9 @@ def main():
             user_chosen_project = args.change_project if args.change_project else Path().cwd().name
             project = find_user_project(user_chosen_project)
             if project:
+                args.change_changes = args.change_modifications if args.change_modifications is not None else args.change_changes
                 output = change_tui(args.change_changes, args.change_overall_description, not args.change_ai_suggestions, args.change_no_index)
-                change(project, output[0], output[1], ai_summary=not args.change_ai_summary, no_index=output[2])
+                change(project, output[0], output[1], ai_summary=not args.change_ai_summary, no_index=output[2], confirm=args.change_confirm)
             else:
                 print(f'I couldn\'t find your project: {user_chosen_project}')
                 sys.exit(1)

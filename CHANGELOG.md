@@ -3,6 +3,8 @@
 ### Added
 - The `TERMINAL_COLORS` constant dictionary in `constants.py`, storing terminal RGB colors like the pink path color, so colors can be tweaked in one place in the future. 
 - The `return_repo_url` helper function in `setup.py`, returning the GitHub repository URL without the `https://github.com/` prefix, or `None` if no repo URL is provided, replacing the two inline expressions. 
+- `--change TYPE DESCRIPTION` a new repeatable option to the `change` command, with the `ModificationAction` argparse class, for providing complete modifications (a type `a`, `c` or `f` with its description) directly from the CLI; `-c, --changes` is now mutually exclusive with it and remains the interactive option. 
+- The `_confirm_before_commit` helper function in `change.py`, performing a final confirmation before committing by showing the commit message in the text editor and evaluating the entered answer, controlled by the `--confirm` / `--no-confirm` CLI flags and the `confirm_before_commit` user setting. 
 
 ### Changed
 - Upgraded the ollama availability check from just a check if ollama is installed on PATH to a service online and available by introduced functions `get_ollama_host()` and `is_ollama_running(host: str)`. 
@@ -10,6 +12,7 @@
 - The abort output in `setup.py` when the chosen project directory already exists to display the chosen path in the path color between red `The chosen path:` and ` already exists!` texts, instead of just logging `Aborting setup...`. 
 - The `tui` function in `setup.py` to not capitalize the first letter of the chosen program name anymore, instead printing an orange warning with a blue reason if the name starts with an uppercase letter, since it's an unstandard practice for python packages. 
 - The unused `post` import from the `requests` imports in `core.py`, removed since it wasn't used anymore. 
+- The `bool_answer` function in `etf.py` to also accept the string answers `'0'` and `'1'`, in addition to the existing `y`, `n`, `yes`, `no` and integer `0` / `1`. 
 
 ### Fixed
 - `tqdm` dependency spelling mistake in the `pyproject.toml`, from `tdqm` to `tqdm`. 

@@ -56,6 +56,7 @@ The following options are saved globally for all projects in `settings.json`.
 | `gui_exit_delay` | `float` | `3.0` | Delay in seconds before the GUI exits after a close event. |
 | `compatibility` | `bool` | `true` | Enable GUI compatibility handling. On Windows, prints a compatibility notice and forces `slow_events` to `false`; currently has no effect on other systems. |
 | `skip_pypi_prompt` | `bool` | `false` | Skips Packer prompt before sending the green signal to publishing to PyPI through GitHub actions. |
+| `confirm_before_commit` | `bool` | `true` | Ask for a final confirmation before committing with the `change` command. Can be overridden per run with the `--confirm` / `--no-confirm` CLI flags. |
 
 ### GUI compatibility mode
 

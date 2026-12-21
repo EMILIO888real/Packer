@@ -4,18 +4,67 @@ __all__ = ['main', 'tui', 'generate_suggestions']
 
 from string import Template
 from pathlib import Path
+from typing import Literal
 from git import GitCommandError, Repo
 from ollama import chat
 
 from packer.config import _input_via_text_editor, all_settings
-from packer.custom_modules.etf import print_colored_text
+from packer.custom_modules.etf import print_colored_text, bool_answer
 
-def main(git_directory: str | Path = '.', modification_types: list[str] = ['c'], overall_description: str = None,
+MODIFICATIONS_TYPES = Literal['a', 'c', 'f']
+
+def _confirm_before_commit(git_message: str, input_via_editor, retry_count: int = 2) -> bool:
+    '''
+    Ask for a final confirmation before committing, through the text editor.
+
+    Opens a temporary file in the user's text editor containing the commit message
+    that is about to be created, together with a comment instructing the user to
+    enter one of y, n, 0, 1, yes or no. The entered answer is evaluated with
+    bool_answer. Empty or unrecognized answers are re-prompted up to retry_count
+    times, after which the commit is cancelled.
+
+    :param git_message: The commit message that is about to be created.
+    :type git_message: str
+    :param input_via_editor: Callable that opens the text editor with the given text and returns the edited result.
+    :param retry_count: How many times to re-prompt on an invalid or empty answer (default is 2).
+    :type retry_count: int
+    :return: True if the user confirmed the commit, False if it should be cancelled.
+    :rtype: bool
+    '''
+
+    summary = '\n'.join(f'#   {line}' for line in git_message.splitlines()) or '#   (empty commit message)'
+    template = (
+        '# Packer: Final confirmation before committing!\n'
+        '# Enter one of: y, n, 0, 1, yes or no. Any other answer cancels the commit.\n'
+        '#\n'
+        '# About to commit:\n'
+        f'{summary}\n'
+        '#\n'
+        '# Write your answer on a new line below (without the #):\n'
+    )
+
+    attempts = 0
+    while attempts <= retry_count:
+        content = input_via_editor(template)
+        answer_lines = [line.strip() for line in content.splitlines() if line.strip() and not line.strip().startswith('#')]
+        result = bool_answer(answer_lines[0] if answer_lines else '')
+        if result is not None:
+            return result
+
+        attempts += 1
+        if attempts <= retry_count:
+            print_colored_text('Please enter a valid confirmation: y, n, 0, 1, yes or no.', [255, 255, 0])
+
+    print_colored_text('No valid confirmation was provided, cancelling the commit.', [255, 0, 0])
+    return False
+
+
+def main(git_directory: str | Path = '.', modification_types: list[MODIFICATIONS_TYPES] | list[list[MODIFICATIONS_TYPES | str]] = ['c'], overall_description: str = None,
          text_editor: str = all_settings.text_editor, wait_flag: str = all_settings.wait_flag,
          ai_summary: bool = True,
          check_todo: bool = True, todo_rel_path: str = '/dev/TODO.md', list_start_identifier: str = 'before committing', list_end_identifier: str = '#',
          bullet_summary_prompt = all_settings.changes_summary_prompt, high_level_summary_prompt = all_settings.high_level_summary_prompt,
-         model: str = all_settings.model, verbose: bool = True, no_index: bool = False):
+         model: str = all_settings.model, verbose: bool = True, no_index: bool = False, confirm: bool | None = None):
     '''
     Opens a temporary file in the specified text editor for describing the project's modification
 
@@ -25,8 +74,8 @@ def main(git_directory: str | Path = '.', modification_types: list[str] = ['c'],
 
     :param git_directory: The root directory of the project (default is '.')
     :type git_directory: str | Path
-    :param modification_types: The types of modifications to record (a = added, c = changed, f = fixed) (default is ['c'])
-    :type modification_types: list[str]
+    :param modification_types: A list of modification types (a = added, c = changed, f = fixed) or type-description pairs, like [['a', 'Added a button.']] (default is ['c'])
+    :type modification_types: list[MODIFICATIONS_TYPES] | list[list[MODIFICATIONS_TYPES | str]]
     :param overall_description: The overall description of the modifications, if there are multiple (default is None)
     :type overall_description: str
     :param ai_summary: Whether to generate an AI summary of the changes (default is True)
@@ -49,7 +98,13 @@ def main(git_directory: str | Path = '.', modification_types: list[str] = ['c'],
     :type model: str
     :param no_index: Whether to disable automatic full git indexation of the project (default is False)
     :type no_index: bool
+    :param confirm: Whether to ask for a final confirmation before committing. When None, falls back to the confirm_before_commit user setting (default is None)
+    :type confirm: bool | None
     '''
+
+    if isinstance(modification_types[0], (list, tuple)):
+        ai_summary = False
+        full_modifications = True
 
     def input_via_text_editor(message: str) -> str:
         '''
@@ -116,18 +171,22 @@ def main(git_directory: str | Path = '.', modification_types: list[str] = ['c'],
     with open(f'{git_directory}/CHANGELOG.md', 'r') as f:
         full_changelog = f.read()
 
-    messages = []
+    messages = modification_types if full_modifications else []
 
-    for i, modification_type in enumerate(modification_types):
+    if not full_modifications:
+        for i, modification_type in enumerate(modification_types):
 
-        if ai_summary:
-            bullet_summary_list = bullet_summary.splitlines()
-            message = bullet_summary_list[i] if len(bullet_summary_list) > i else 'AI didn\'t generate anything...'
-        else:
-            message = ''
+            if ai_summary:
+                bullet_summary_list = bullet_summary.splitlines()
+                message = bullet_summary_list[i] if len(bullet_summary_list) > i else 'AI didn\'t generate anything...'
+            else:
+                message = ''
 
-        message = input_via_text_editor(message)
+            message = input_via_text_editor(message)
+            messages.append([modification_type, message])
 
+
+    for modification_type, message in messages:
         match modification_type:
             case 'a':
                 modification_type = 'Added'
@@ -149,11 +208,10 @@ def main(git_directory: str | Path = '.', modification_types: list[str] = ['c'],
         if not message.endswith('.'):
             message = f'{message}.'
 
-        messages.append([modification_type, message])
-
         full_changelog = f'{full_changelog[0: end]}\n- {message} {full_changelog[end:]}'
-        with open(f'{git_directory}/CHANGELOG.md', 'w') as f:
-            f.write(full_changelog)
+
+    with open(f'{git_directory}/CHANGELOG.md', 'w') as f:
+        f.write(full_changelog)
 
     if len(messages) > 1:
         git_message = f'feat: {input_via_text_editor(high_level_summary if ai_summary else overall_description)}\n\n'
@@ -161,6 +219,14 @@ def main(git_directory: str | Path = '.', modification_types: list[str] = ['c'],
             git_message += f'- {message[0]}: {message[1]}\n'
     else:
         git_message = f'{messages[0][0]}: {messages[0][1]}'
+
+    if confirm is None:
+        confirm = all_settings.confirm_before_commit
+
+    if confirm:
+        if not _confirm_before_commit(git_message, input_via_text_editor):
+            print_colored_text('Commit cancelled by the confirmation prompt, nothing was committed or pushed.', [255, 255, 0])
+            return
 
     if no_index:
         repo.git.add('CHANGELOG.md')
@@ -179,21 +245,21 @@ def main(git_directory: str | Path = '.', modification_types: list[str] = ['c'],
 
     repo.remotes.origin.push()
 
-def tui(changes: list[str] | None = None, overall_description: str | None = None, ai_suggestions: bool = True, no_index: bool = False) -> tuple[list[str], str | None, bool, bool]:
+def tui(changes: list[MODIFICATIONS_TYPES] | list[list[MODIFICATIONS_TYPES | str]] | None = None, overall_description: str | None = None, ai_suggestions: bool = True, no_index: bool = False) -> tuple[list[str] | list[list[MODIFICATIONS_TYPES | str]], str | None, bool]:
     '''
     Launches a text-based user interface for creating project change logs and committing them.
 
     This function is intended to be used as an entry point for a TUI that guides the user
     through creating changelog entries and committing them to the repository.
 
-    :param changes: A list of modification types (a = added, c = changed, f = fixed) (default is None)
-    :type changes: list[str] | None
+    :param changes: A list of modification types (a = added, c = changed, f = fixed) or type-description pairs, like [['a', 'Added a button.']] (default is None)
+    :type changes: list[MODIFICATIONS_TYPES] | list[list[MODIFICATIONS_TYPES | str]] | None
     :param overall_description: An overall description of the modifications, if there are multiple (default is None)
     :type overall_description: str | None
     :param ai_suggestions: Whether to generate AI suggestions for the changes (default is True)
     :type ai_suggestions: bool
-    :return: A tuple containing the list of modification types, the overall description, and whether automatic full git indexation is disabled
-    :rtype: tuple[list[str], str | None, bool, bool]
+    :return: A tuple containing the changes, overall description, and whether automatic full git indexation is disabled
+    :rtype: tuple[list[str] | list[list[MODIFICATIONS_TYPES | str]], str | None, bool]
     '''
 
     if ai_suggestions:

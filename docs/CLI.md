@@ -74,10 +74,12 @@ Commands
 
 - `change` : Commit a change for a Packer-style project.
   - `-p, --project` : Project directory name.
-  - `-c, --changes` : Change description.
+  - `-c, --changes` : Modification types (`a`, `c`, `f`) for interactive descriptions.
+  - `--change TYPE DESCRIPTION` : Provide a complete modification; repeat for multiple modifications.
   - `-o, --overall-description` : Overall description of the change.
   - `-m, --ai-summary` : Disable AI summary generation.
   - `-s, --ai-suggestions` : Disable AI suggestion generation.
+  - `--confirm / --no-confirm` : Ask for a final confirmation before committing. Overrides the `confirm_before_commit` setting for this run; `--no-confirm` forces it off.
 
 Examples
 --------
@@ -110,6 +112,14 @@ Open the settings and projects files in your editor:
 
 ```bash
 packer edit --settings --projects
+```
+
+Record multiple changes with their descriptions directly:
+
+```bash
+packer change --change a "Add a dark mode toggle" \
+              --change f "Fix saving when the name is empty" \
+              --overall-description "Improve settings reliability"
 ```
 
 Export configuration to an archive:

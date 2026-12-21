@@ -175,6 +175,7 @@ class Settings(BaseModel):
         gui_exit_delay (float): Delay in seconds before the GUI exits after a close event (default: 3.0).
         compatibility (bool): Enable compatibility mode for other systems (default: True).
         skip_pypi_prompt (bool): Skips Packer prompt before sending the green signal to publishing to PyPI through GitHub actions (default: False).
+        confirm_before_commit (bool): Ask for a final confirmation before committing with the change command (default: False).
     '''
 
     text_editor: str = 'code'
@@ -252,6 +253,7 @@ class Settings(BaseModel):
     gui_exit_delay: float = 3.0
     compatibility: bool = True
     skip_pypi_prompt: bool = False
+    confirm_before_commit: bool = True
 
 # Error handling for global settings
 
