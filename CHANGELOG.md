@@ -5,6 +5,7 @@
 - The `return_repo_url` helper function in `setup.py`, returning the GitHub repository URL without the `https://github.com/` prefix, or `None` if no repo URL is provided, replacing the two inline expressions. 
 - `--change TYPE DESCRIPTION` a new repeatable option to the `change` command, with the `ModificationAction` argparse class, for providing complete modifications (a type `a`, `c` or `f` with its description) directly from the CLI; `-c, --changes` is now mutually exclusive with it and remains the interactive option. 
 - The `_confirm_before_commit` helper function in `change.py`, performing a final confirmation before committing by showing the commit message in the text editor and evaluating the entered answer, controlled by the `--confirm` / `--no-confirm` CLI flags and the `confirm_before_commit` user setting. 
+- Introduced a `dev` optional dependency group with `pytest>=8.0` and `[tool.pytest.ini_options]` test discovery config to `pyproject.toml`, and added the missing trailing newline at the end of the file. 
 
 ### Changed
 - Upgraded the ollama availability check from just a check if ollama is installed on PATH to a service online and available by introduced functions `get_ollama_host()` and `is_ollama_running(host: str)`. 
@@ -13,6 +14,13 @@
 - The `tui` function in `setup.py` to not capitalize the first letter of the chosen program name anymore, instead printing an orange warning with a blue reason if the name starts with an uppercase letter, since it's an unstandard practice for python packages. 
 - The unused `post` import from the `requests` imports in `core.py`, removed since it wasn't used anymore. 
 - The `bool_answer` function in `etf.py` to also accept the string answers `'0'` and `'1'`, in addition to the existing `y`, `n`, `yes`, `no` and integer `0` / `1`. 
+- `Packer` to wrap the PyPI package upload in `core.py` with exception handling, logging the error and reverting changes instead of returning an error message. 
+- The `Deleting uploaded copy...` step in `core.py` to print in green and catch exceptions from `delete_upload`, logging the failure. 
+- `delete_upload` in `et.py` to raise on failure (dict return type, `raise_for_status`, JSON content-type check) instead of returning an error string. 
+- `create_gofile_folder` in `et.py` to call `raise_for_status` on each GoFile API request and parse responses only after checking status. 
+- `report_error` in `exceptions.py` to raise on failure and wrapped the caller to show the error and manual prompt, continuing to the GitHub issue/email prompt instead of returning False. 
+- `is_ollama_running` in `initialization.py` to raise `HTTPError` on failure and compute `ollama_available` with try/except, so connection errors are handled at the caller. 
+- `upload_package` in `utils.py` to raise on failure (ValueError for no distribution files, propagates HTTPError) instead of returning error strings for `NonInteractive` and `HTTPError`. 
 
 ### Fixed
 - `tqdm` dependency spelling mistake in the `pyproject.toml`, from `tdqm` to `tqdm`. 

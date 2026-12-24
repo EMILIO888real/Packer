@@ -671,9 +671,10 @@ class Packer():
 
 
             if self.pypi_api_token:
-                error_message = upload_package(f'{self.cache_dir}/dist', api_token=self.pypi_api_token)
-                if error_message:
-                    self.print_and_log(f'Failed to upload built files to PyPI. | Error: {error_message}', [255, 0, 0], 40)
+                try:
+                    upload_package(f'{self.cache_dir}/dist', api_token=self.pypi_api_token)
+                except Exception as e:
+                    self.print_and_log(f'Failed to upload built files to PyPI. | Error: {e}', [255, 0, 0], 40)
                     self.revert_changes()
                 else:
                     self.published_to_pypi = True
@@ -851,8 +852,11 @@ class Packer():
             remove(self.program_archive_path)
 
         if hasattr(self, 'file_id'):
-            self.print_and_log('Deleting uploaded copy...', [255, 255, 0])
-            delete_upload(self.file_id, self.GOFILE_USER_TOKEN)
+            self.print_and_log('Deleting uploaded copy...', [0, 255, 0])
+            try:
+                delete_upload(self.file_id, self.GOFILE_USER_TOKEN)
+            except Exception as e:
+                self.print_and_log(f'Failed to delete uploaded copy: {e}', [255, 0, 0], 30)
 
         self.print_and_log('Reverting git changes...', [255, 255, 0])
 

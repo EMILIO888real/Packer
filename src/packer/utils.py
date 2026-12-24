@@ -16,7 +16,7 @@ from subprocess import run
 from sys import platform
 from base64 import urlsafe_b64encode
 from typing import Literal
-from requests import exceptions, get, post
+from requests import get, post
 from twine.commands.upload import upload
 from twine.settings import Settings
 from twine.exceptions import NonInteractive
@@ -202,7 +202,7 @@ def track_model_pull(model_name: str, renderer: ProgressRenderer):
 
 
 
-def upload_package(output_dir: str | Path = 'dist', repository: str = 'pypi', api_token: str | None = None) -> str | None:
+def upload_package(output_dir: str | Path = 'dist', repository: str = 'pypi', api_token: str | None = None) -> None:
     '''
     Uploads generated distribution files to PyPI or TestPyPI.
     
@@ -212,14 +212,14 @@ def upload_package(output_dir: str | Path = 'dist', repository: str = 'pypi', ap
     :type repository: str
     :param api_token: String starting with 'pypi-'
     :type api_token: str
-    :return: None if upload is successful, or error message if it fails
-    :rtype: str | None
+    :return: None if upload is successful; raises on failure
+    :rtype: None
     '''
 
     dist_files = [str(p) for p in Path(output_dir).glob('*') if p.suffix in ('.whl', '.gz')]
     
     if not dist_files:
-        return 'No distribution files found to upload.'
+        raise ValueError('No distribution files found to upload.')
 
     # Set repository URL target
     repo_url = 'https://upload.pypi.org/legacy/' if repository == 'pypi' else 'https://test.pypi.org/legacy/'
@@ -233,12 +233,7 @@ def upload_package(output_dir: str | Path = 'dist', repository: str = 'pypi', ap
         verbose=True
     )
 
-    try:
-        upload(settings, dist_files)
-    except NonInteractive as e:
-        return str(e)
-    except exceptions.HTTPError as e:
-        return e.response.text
+    upload(settings, dist_files)
 
 
 def find_environments(github_repo_token: str, github_repo_url: str, run_id: int, environment_name: str = 'pypi-production') -> int:

@@ -8,7 +8,7 @@ from pathlib import Path
 from traceback import format_exception
 from json import dump
 from typing import Any
-from requests import post, exceptions
+from requests import post
 from pyperclip import copy
 from webbrowser import open_new_tab
 from urllib import parse
@@ -99,7 +99,11 @@ class Global_exception_handler:
 
         if self.formspree_endpoint_url:
             self.output_to_user('Automatically reporting the problem via formspree.io...')
-            if not self.report_error(error_report):
+            try:
+                self.report_error(error_report)
+            except Exception as e:
+                self.output_to_user(f'Automatic error reporting failed: {e}', [255, 0, 0])
+                self.output_to_user(MANUAL_ERROR_PROMPT)
                 if self.github_repo_url and self.prompt_user('Open the default email client if no then GitHub new issue creation will be opened in the default browser'):
                     copy(error_report)
                     self.output_to_user('We copied the error report to your clipboard')
@@ -117,19 +121,18 @@ class Global_exception_handler:
 
         sys.exit(1)
 
-    def report_error(self, error_report: dict[str: Any]) -> bool:
+    def report_error(self, error_report: dict[str: Any]) -> None:
         '''
         Attempts to automatically report the error to a remote service.
 
         This function sends the error report to a predefined endpoint using a POST request.
-        If the request fails, it returns False, indicating that the automatic reporting
-        was unsuccessful.
+        If the request fails, it raises; otherwise it prints a success message and returns None.
 
         :param error_report: A dictionary containing all relevant information about the error,
                             such as timestamp, version, platform, notes, traceback, and log.
         :type error_report: dict[str, Any]
-        :return: True if the error report was successfully sent, False otherwise.
-        :rtype: bool
+        :return: None if the report was sent; raises on failure.
+        :rtype: None
         '''
 
         
@@ -144,21 +147,9 @@ class Global_exception_handler:
         }
         payload.update(error_report)
         
-        try:
-            response = post(self.formspree_endpoint_url, json=payload, headers=headers)
-            
-            if response.status_code == 200:
-                self.output_to_user('Successfully automatically reported a problem to developers.', [0, 255, 0])
-                return True
-            else:
-                self.output_to_user(f'Failed to report a problem. Status: {response.status_code}', [255, 0, 0])
-                self.output_to_user(MANUAL_ERROR_PROMPT)
-                return False
-                
-        except exceptions.RequestException as e:
-            self.output_to_user(f'Could not connect to the reporting server: {e}', [255, 0, 0])
-            self.output_to_user(MANUAL_ERROR_PROMPT)
-            return False
+        response = post(self.formspree_endpoint_url, json=payload, headers=headers)
+        response.raise_for_status()
+        self.output_to_user('Successfully automatically reported a problem to developers.', [0, 255, 0])
 
     def prompt_user_to_email(self, error_report: dict[str: Any]):
         '''

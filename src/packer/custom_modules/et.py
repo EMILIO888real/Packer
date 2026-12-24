@@ -258,7 +258,7 @@ def safe_replace(src: str | Path, dst: str | Path) -> None:
         except PermissionError:
             pass
 
-def delete_upload(file_id: str, api_token: str) -> str:
+def delete_upload(file_id: str, api_token: str) -> dict:
     '''Delete an uploaded file from gofile.io.
 
     Deletes an uploaded file from gofile.io using the file ID and API token.
@@ -267,16 +267,15 @@ def delete_upload(file_id: str, api_token: str) -> str:
     :type file_id: str
     :param api_token: The API token for authentication.
     :type api_token: str
-    :return: The API response as a dictionary, or error message if response is not JSON.
-    :rtype: str
+    :return: The API response as a dictionary; raises on failure.
+    :rtype: dict
     '''
 
     response = delete(f'https://api.gofile.io/contents', headers={'Authorization': f'Bearer {api_token}'}, json={'contentsId': file_id})
-
-    if response.headers.get('content-type','').startswith('application/json'):
-        return response.json()
-    else:
-        return f'Unexpected response: {response.text}'
+    response.raise_for_status()
+    if not response.headers.get('content-type','').startswith('application/json'):
+        raise ValueError(f'Unexpected response: {response.text}')
+    return response.json()
 
 def tree(path: Union[str, Path], exclusions: Optional[Collection[str]] = ()) -> dict:
     '''Generate a nested dictionary representing directory structure.
@@ -468,16 +467,20 @@ def create_gofile_folder(folder_name: str, GOFILE_USER_TOKEN: str) -> dict:
 
     payload = {'token': GOFILE_USER_TOKEN}
     response = get('https://api.gofile.io/accounts/getid', params=payload)
+    response.raise_for_status()
     account_id = response.json()['data']['id']
     
     response = get(f'https://api.gofile.io/accounts/{account_id}', params=payload)
+    response.raise_for_status()
     
     create_payload = {
         'token': GOFILE_USER_TOKEN,
         'folderName': folder_name,
         'parentFolderId': response.json()['data']['rootFolder']
     }
-    create_response = post('https://api.gofile.io/contents/createFolder', data=create_payload).json()
+    create_response = post('https://api.gofile.io/contents/createFolder', data=create_payload)
+    create_response.raise_for_status()
+    create_response = create_response.json()
     
     if create_response.get('status') == 'ok':
         new_folder_id = create_response['data']['id']
@@ -489,7 +492,9 @@ def create_gofile_folder(folder_name: str, GOFILE_USER_TOKEN: str) -> dict:
             'attributeValue': 'true' # Send as a string 'true' or 'false'
         }
         
-        update_response = put(update_url, data=update_payload).json()
+        update_response = put(update_url, data=update_payload)
+        update_response.raise_for_status()
+        update_response = update_response.json()
         
         # Inject the update confirmation into the final response payload for transparency
         create_response['data']['is_public_updated'] = update_response.get('status') == 'ok'

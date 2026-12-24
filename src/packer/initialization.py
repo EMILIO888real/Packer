@@ -72,12 +72,14 @@ def get_ollama_host() -> str:
     return host.rstrip('/')
 
 def is_ollama_running(host: str) -> bool:
-    try:
-        return get(f'{host}/api/version').status_code == 200
-    except HTTPError: # covers ConnectError, timeouts, etc.
-        return False
+    response = get(f'{host}/api/version')
+    response.raise_for_status()
+    return True
 
-ollama_available = is_ollama_running(get_ollama_host())
+try:
+    ollama_available = is_ollama_running(get_ollama_host())
+except HTTPError:
+    ollama_available = False
 
 if ollama_available:
     available_models = [model.model for model in sorted(
